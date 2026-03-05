@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>idea.vault — ayussh</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #0a0a0a; --card: #141414; --card-hover: #1a1a1a;
+            --accent: #e8ff47; --text: #f0f0f0; --muted: #666;
+            --border: #222; --green: #4ade80; --orange: #fb923c;
+            --purple: #a78bfa; --blue: #60a5fa; --pink: #f472b6;
+        }
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg); color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            padding: 40px 24px 20px;
+            max-width: 900px; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: flex-start;
+        }
+        .logo {
+            font-size: clamp(2rem, 5vw, 3rem);
+            font-weight: 700; letter-spacing: -1px;
+        }
+        .logo .dot { color: var(--accent); }
+        .logo-sub {
+            font-family: 'Space Mono', monospace;
+            font-size: 11px; color: var(--muted);
+            letter-spacing: 2px; margin-top: 4px;
+        }
+        .header-actions { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+        .add-btn {
+            background: var(--accent); color: #000;
+            border: none; padding: 10px 20px;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px; font-weight: 700;
+            letter-spacing: 2px; text-transform: uppercase;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .add-btn:hover { transform: scale(1.05); }
+
+        /* Stats bar */
+        .stats {
+            max-width: 900px; margin: 0 auto;
+            padding: 0 24px 20px;
+            display: flex; gap: 24px;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px; color: var(--muted);
+        }
+        .stat-val { color: var(--accent); font-weight: 700; }
+
+        /* Filters */
+        .filters {
+            max-width: 900px; margin: 0 auto;
+            padding: 0 24px 16px;
+            display: flex; gap: 8px; flex-wrap: wrap;
+        }
+        .filter-btn {
+            background: var(--card); border: 1px solid var(--border);
+            color: var(--muted); padding: 6px 14px;
+            font-family: 'Space Mono', monospace;
+            font-size: 10px; letter-spacing: 1px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .filter-btn:hover, .filter-btn.active {
+            border-color: var(--accent); color: var(--accent);
+        }
+
+        /* Ideas grid */
+        .ideas {
+            max-width: 900px; margin: 0 auto;
+            padding: 0 24px 60px;
+            display: flex; flex-direction: column; gap: 3px;
+        }
+        .idea-card {
+            background: var(--card); border: 1px solid var(--border);
+            padding: 20px 24px;
+            transition: all 0.3s; position: relative;
+            overflow: hidden; cursor: pointer;
+        }
+        .idea-card::before {
+            content: ''; position: absolute; left: 0; top: 0;
+            width: 0; height: 100%; background: var(--accent);
+            transition: width 0.3s;
+        }
+        .idea-card:hover { background: var(--card-hover); transform: translateX(4px); }
+        .idea-card:hover::before { width: 3px; }
+
+        .idea-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .idea-title { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.3px; flex: 1; }
+        .idea-priority {
+            font-family: 'Space Mono', monospace;
+            font-size: 8px; font-weight: 700;
+            letter-spacing: 1.5px; text-transform: uppercase;
+            padding: 3px 8px; margin-left: 12px; white-space: nowrap;
+        }
+        .priority-hot { background: #ff4444; color: #fff; }
+        .priority-warm { background: var(--orange); color: #000; }
+        .priority-cool { background: var(--blue); color: #000; }
+        .priority-someday { background: var(--border); color: var(--muted); }
+
+        .idea-desc {
+            font-size: 0.9rem; color: var(--muted);
+            line-height: 1.5; margin-bottom: 10px;
+        }
+        .idea-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .idea-tag {
+            font-family: 'Space Mono', monospace;
+            font-size: 9px; letter-spacing: 1px;
+            padding: 2px 8px; border: 1px solid var(--border);
+            color: var(--muted);
+        }
+        .idea-date {
+            font-family: 'Space Mono', monospace;
+            font-size: 9px; color: #444;
+            margin-left: auto;
+        }
+        .idea-status {
+            font-family: 'Space Mono', monospace;
+            font-size: 9px; font-weight: 700;
+            letter-spacing: 1px; padding: 2px 8px;
+        }
+        .status-idea { border: 1px solid var(--purple); color: var(--purple); }
+        .status-building { border: 1px solid var(--green); color: var(--green); }
+        .status-shipped { border: 1px solid var(--accent); color: var(--accent); }
+        .status-parked { border: 1px solid var(--muted); color: var(--muted); }
+
+        /* Modal */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.8); z-index: 100;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal {
+            background: var(--card); border: 1px solid var(--border);
+            width: 90%; max-width: 520px; padding: 28px;
+        }
+        .modal h2 {
+            font-size: 1.2rem; font-weight: 700;
+            margin-bottom: 20px; letter-spacing: -0.5px;
+        }
+        .modal label {
+            display: block; font-family: 'Space Mono', monospace;
+            font-size: 10px; letter-spacing: 2px;
+            color: var(--muted); margin-bottom: 6px; margin-top: 14px;
+        }
+        .modal input, .modal textarea, .modal select {
+            width: 100%; background: var(--bg);
+            border: 1px solid var(--border); color: var(--text);
+            padding: 10px 12px; font-family: 'Space Grotesk', sans-serif;
+            font-size: 14px; outline: none;
+        }
+        .modal input:focus, .modal textarea:focus {
+            border-color: var(--accent);
+        }
+        .modal textarea { height: 80px; resize: vertical; }
+        .modal-actions {
+            display: flex; gap: 10px; margin-top: 20px;
+            justify-content: flex-end;
+        }
+        .modal-actions button {
+            padding: 10px 20px; font-family: 'Space Mono', monospace;
+            font-size: 11px; font-weight: 700; letter-spacing: 1px;
+            cursor: pointer; border: none;
+        }
+        .save-btn { background: var(--accent); color: #000; }
+        .cancel-btn { background: var(--border); color: var(--muted); }
+        .delete-btn { background: #ff4444; color: #fff; font-size: 10px; padding: 8px 14px; }
+
+        /* Search */
+        .search {
+            background: var(--card); border: 1px solid var(--border);
+            color: var(--text); padding: 8px 14px; width: 200px;
+            font-family: 'Space Mono', monospace; font-size: 11px;
+            outline: none;
+        }
+        .search:focus { border-color: var(--accent); }
+        .search::placeholder { color: #444; }
+
+        /* Empty */
+        .empty {
+            text-align: center; padding: 60px 20px; color: var(--muted);
+        }
+        .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+
+        @media (max-width: 640px) {
+            .header { flex-direction: column; gap: 16px; }
+            .idea-top { flex-direction: column; gap: 6px; }
+            .idea-priority { margin-left: 0; align-self: flex-start; }
+            .search { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <div class="logo">idea<span class="dot">.</span>vault</div>
+        <div class="logo-sub">ayussh's build list</div>
+    </div>
+    <div class="header-actions">
+        <input class="search" type="text" placeholder="search ideas..." id="searchInput">
+        <button class="add-btn" id="addBtn">+ New Idea</button>
+    </div>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="filters" id="filters">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="idea">💡 Idea</button>
+    <button class="filter-btn" data-filter="building">🔨 Building</button>
+    <button class="filter-btn" data-filter="shipped">🚀 Shipped</button>
+    <button class="filter-btn" data-filter="parked">💤 Parked</button>
+    <button class="filter-btn" data-filter="hot">🔥 Hot</button>
+</div>
+
+<div class="ideas" id="ideaList"></div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="modal">
+    <div class="modal">
+        <h2 id="modalTitle">New Idea</h2>
+        <label>TITLE</label>
+        <input type="text" id="ideaTitle" placeholder="What's the idea?">
+        <label>DESCRIPTION</label>
+        <textarea id="ideaDesc" placeholder="Describe it..."></textarea>
+        <label>TAGS (comma separated)</label>
+        <input type="text" id="ideaTags" placeholder="hardware, ai, fun">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div>
+                <label>PRIORITY</label>
+                <select id="ideaPriority">
+                    <option value="hot">🔥 Hot</option>
+                    <option value="warm">⚡ Warm</option>
+                    <option value="cool" selected>❄️ Cool</option>
+                    <option value="someday">💭 Someday</option>
+                </select>
+            </div>
+            <div>
+                <label>STATUS</label>
+                <select id="ideaStatus">
+                    <option value="idea" selected>💡 Idea</option>
+                    <option value="building">🔨 Building</option>
+                    <option value="shipped">🚀 Shipped</option>
+                    <option value="parked">💤 Parked</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="delete-btn" id="deleteBtn" style="display:none;">Delete</button>
+            <button class="cancel-btn" id="cancelBtn">Cancel</button>
+            <button class="save-btn" id="saveBtn">Save</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'idea_vault_data';
+
+// Default ideas
+const DEFAULT_IDEAS = [
+    {
+        id: '1', title: 'Kitchen Dish Cam',
+        desc: 'A camera in the kitchen that uses CV to detect when someone doesn\'t put dishes in the sink. Plays a sound alert once and auto-DMs the house group chat that dishes are outside. Could use a Raspberry Pi + camera module + Home Assistant.',
+        tags: ['hardware', 'cv', 'smart-home', 'raspberry-pi'],
+        priority: 'hot', status: 'idea',
+        created: '2026-03-01', updated: '2026-03-01'
+    },
+    {
+        id: '2', title: 'Ceiling Airplane Projector',
+        desc: 'Projector mounted on the ceiling that projects real-time airplane flight paths on the floor using ADS-B data. Just for fun — watch planes fly across your room. Could use FlightRadar24 API + a cheap projector + Raspberry Pi.',
+        tags: ['hardware', 'fun', 'projector', 'api'],
+        priority: 'cool', status: 'idea',
+        created: '2026-03-01', updated: '2026-03-01'
+    },
+    {
+        id: '3', title: 'Interactive Drum Pad',
+        desc: 'Web-based or physical interactive drum pad. Tap pads to make beats, record loops, layer sounds. Could be a web app with Web Audio API or a hardware build with piezo sensors + Arduino.',
+        tags: ['music', 'web', 'hardware', 'fun'],
+        priority: 'warm', status: 'idea',
+        created: '2026-03-01', updated: '2026-03-01'
+    },
+    {
+        id: '4', title: 'LiDAR Room Scanner + Furniture Planner',
+        desc: 'iPhone app that uses LiDAR to scan your full room in 3D, then lets you place furniture and objects to see what fits and what doesn\'t. AR overlay to visualize in real-time. Could integrate with IKEA catalog API for real furniture dimensions.',
+        tags: ['ios', 'lidar', 'ar', 'swift', 'interior-design'],
+        priority: 'hot', status: 'idea',
+        created: '2026-03-01', updated: '2026-03-01'
+    }
+];
+
+function loadIdeas() {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) return JSON.parse(stored);
+    saveIdeas(DEFAULT_IDEAS);
+    return DEFAULT_IDEAS;
+}
+
+function saveIdeas(ideas) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(ideas));
+}
+
+let ideas = loadIdeas();
+let currentFilter = 'all';
+let editingId = null;
+let searchQuery = '';
+
+function render() {
+    let filtered = ideas;
+
+    if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        filtered = filtered.filter(i =>
+            i.title.toLowerCase().includes(q) ||
+            i.desc.toLowerCase().includes(q) ||
+            i.tags.some(t => t.toLowerCase().includes(q))
+        );
+    }
+
+    if (currentFilter !== 'all') {
+        if (currentFilter === 'hot') {
+            filtered = filtered.filter(i => i.priority === 'hot');
+        } else {
+            filtered = filtered.filter(i => i.status === currentFilter);
+        }
+    }
+
+    // Sort: hot first, then by date
+    const priorityOrder = { hot: 0, warm: 1, cool: 2, someday: 3 };
+    filtered.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+
+    // Stats
+    document.getElementById('stats').innerHTML = `
+        <span><span class="stat-val">${ideas.length}</span> ideas</span>
+        <span><span class="stat-val">${ideas.filter(i => i.priority === 'hot').length}</span> hot</span>
+        <span><span class="stat-val">${ideas.filter(i => i.status === 'building').length}</span> building</span>
+        <span><span class="stat-val">${ideas.filter(i => i.status === 'shipped').length}</span> shipped</span>
+    `;
+
+    // List
+    const list = document.getElementById('ideaList');
+    if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty"><div class="empty-icon">💡</div>No ideas ${searchQuery ? 'matching "' + searchQuery + '"' : 'yet'}. Add one!</div>`;
+        return;
+    }
+
+    list.innerHTML = filtered.map(idea => `
+        <div class="idea-card" onclick="editIdea('${idea.id}')">
+            <div class="idea-top">
+                <div class="idea-title">${escapeHtml(idea.title)}</div>
+                <span class="idea-priority priority-${idea.priority}">
+                    ${idea.priority === 'hot' ? '🔥' : idea.priority === 'warm' ? '⚡' : idea.priority === 'cool' ? '❄️' : '💭'} ${idea.priority}
+                </span>
+            </div>
+            <div class="idea-desc">${escapeHtml(idea.desc)}</div>
+            <div class="idea-meta">
+                <span class="idea-status status-${idea.status}">
+                    ${idea.status === 'idea' ? '💡' : idea.status === 'building' ? '🔨' : idea.status === 'shipped' ? '🚀' : '💤'} ${idea.status}
+                </span>
+                ${idea.tags.map(t => `<span class="idea-tag">${escapeHtml(t)}</span>`).join('')}
+                <span class="idea-date">${idea.created}</span>
+            </div>
+        </div>
+    `).join('');
+}
+
+function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function openModal(idea = null) {
+    editingId = idea ? idea.id : null;
+    document.getElementById('modalTitle').textContent = idea ? 'Edit Idea' : 'New Idea';
+    document.getElementById('ideaTitle').value = idea ? idea.title : '';
+    document.getElementById('ideaDesc').value = idea ? idea.desc : '';
+    document.getElementById('ideaTags').value = idea ? idea.tags.join(', ') : '';
+    document.getElementById('ideaPriority').value = idea ? idea.priority : 'cool';
+    document.getElementById('ideaStatus').value = idea ? idea.status : 'idea';
+    document.getElementById('deleteBtn').style.display = idea ? 'block' : 'none';
+    document.getElementById('modal').classList.add('open');
+    setTimeout(() => document.getElementById('ideaTitle').focus(), 100);
+}
+
+function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    editingId = null;
+}
+
+function saveIdea() {
+    const title = document.getElementById('ideaTitle').value.trim();
+    if (!title) return;
+
+    const now = new Date().toISOString().split('T')[0];
+    const data = {
+        id: editingId || Date.now().toString(),
+        title,
+        desc: document.getElementById('ideaDesc').value.trim(),
+        tags: document.getElementById('ideaTags').value.split(',').map(t => t.trim()).filter(Boolean),
+        priority: document.getElementById('ideaPriority').value,
+        status: document.getElementById('ideaStatus').value,
+        created: editingId ? ideas.find(i => i.id === editingId)?.created || now : now,
+        updated: now
+    };
+
+    if (editingId) {
+        ideas = ideas.map(i => i.id === editingId ? data : i);
+    } else {
+        ideas.unshift(data);
+    }
+
+    saveIdeas(ideas);
+    closeModal();
+    render();
+}
+
+function editIdea(id) {
+    const idea = ideas.find(i => i.id === id);
+    if (idea) openModal(idea);
+}
+
+function deleteIdea() {
+    if (!editingId) return;
+    if (!confirm('Delete this idea?')) return;
+    ideas = ideas.filter(i => i.id !== editingId);
+    saveIdeas(ideas);
+    closeModal();
+    render();
+}
+
+// Events
+document.getElementById('addBtn').addEventListener('click', () => openModal());
+document.getElementById('cancelBtn').addEventListener('click', closeModal);
+document.getElementById('saveBtn').addEventListener('click', saveIdea);
+document.getElementById('deleteBtn').addEventListener('click', deleteIdea);
+document.getElementById('modal').addEventListener('click', (e) => {
+    if (e.target.id === 'modal') closeModal();
+});
+document.getElementById('searchInput').addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    render();
+});
+
+// Filters
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+    });
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'n' && !document.querySelector('.modal-overlay.open') && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        openModal();
+    }
+    if (e.key === 'Enter' && document.querySelector('.modal-overlay.open') && e.metaKey) {
+        saveIdea();
+    }
+});
+
+render();
+</script>
+</body>
+</html>
